@@ -1,0 +1,17 @@
+:root {
+  --bg: #faf8f5;
+  --card: #ffffff;
+  --border: #e7e1d8;
+  --muted: #8a8378;
+  --accent: #a86b32; /* 위스키 톤 */
+  --text: #2b2620;
+
+  font-family: system-ui, "Apple SD Gothic Neo", -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+a { color: var(--accent); }
+h1, h2, h3 { color: var(--text); }

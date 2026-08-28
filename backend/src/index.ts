@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from "express";
+import cors from "cors";
 import drinksRouter from "./routes/drinks";
 import notesRouter from "./routes/notes";
 import aromaTagsRouter from "./routes/aromaTags";
@@ -8,6 +9,9 @@ import { requireAuth } from "./middleware/auth";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000; // 3000은 다른 앱이 쓸 수 있어 4000 기본
+
+// 프론트(Vite dev, 5173)에서의 요청 허용 (CORS)
+app.use(cors({ origin: "http://localhost:5173" }));
 
 // 요청 본문(JSON)을 파싱해서 req.body 로 쓰게 해주는 미들웨어
 app.use(express.json());
