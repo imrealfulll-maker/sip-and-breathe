@@ -10,3 +10,11 @@ dist/
 # 로그
 npm-debug.log*
 *.log
+
+/src/generated/prisma
+
+# prisma init이 만든 에이전트 스킬 스캐폴딩 (불필요)
+.claude/
+.windsurf/
+.agents/
+skills-lock.json

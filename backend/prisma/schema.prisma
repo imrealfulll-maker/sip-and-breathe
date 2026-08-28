@@ -1,0 +1,133 @@
+// Sip & Breathe — Prisma 스키마 (모델=테이블 정의)
+// DB 접속 URL은 .env(DATABASE_URL) → prisma7.config.ts 에서 로드.
+// 모델명=PascalCase(→ @@map 으로 snake_case 테이블), 필드=camelCase(→ @map 으로 snake_case 컬럼)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// 술 종류
+enum DrinkCategory {
+  WHISKY // 위스키
+  WINE // 와인
+  BEER // 맥주
+  SAKE // 전통주·사케
+  BRANDY // 브랜디
+  COCKTAIL // 칵테일
+  ETC // 기타
+}
+
+// 사용자 (로그인·개인화 단위)
+model User {
+  id           Int      @id @default(autoincrement())
+  loginId      String   @unique @map("login_id")
+  passwordHash String   @map("password_hash")
+  nickname     String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  drinks   Drink[]
+  wishlist WishlistItem[]
+
+  @@map("app_user")
+}
+
+// 술(제품) — "내가 먹은 술" 단위. 사용자별 소유.
+model Drink {
+  id        Int           @id @default(autoincrement())
+  userId    Int           @map("user_id")
+  name      String
+  category  DrinkCategory
+  style     String? // 세부 스타일 (싱글몰트, IPA 등)
+  brand     String? // 브랜드·양조장
+  abv       Float? // 도수(%)
+  origin    String? // 원산지
+  vintage   Int? // 빈티지·출시연도
+  price     Int? // 가격
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user  User          @relation(fields: [userId], references: [id])
+  notes TastingNote[]
+
+  @@map("drink")
+}
+
+// 테이스팅 노트 — 술 1 : N 노트
+model TastingNote {
+  id      Int @id @default(autoincrement())
+  drinkId Int @map("drink_id")
+
+  // B. 상황
+  tastedAt     DateTime @default(now()) @map("tasted_at")
+  place        String?
+  companions   String? // 함께한 사람
+  servingStyle String?  @map("serving_style") // 니트/온더락 등
+  foodPairing  String?  @map("food_pairing")
+
+  // C. 감각 평가 (1~5 척도는 Int)
+  appearanceColor   String? @map("appearance_color")
+  appearanceClarity String? @map("appearance_clarity")
+  aromaIntensity    Int?    @map("aroma_intensity") // 향 강도
+  body              Int? // 바디감
+  sweetness         Int? // 단맛
+  acidity           Int? // 신맛
+  bitterness        Int? // 쓴맛
+  finishLength      Int?    @map("finish_length") // 여운 길이
+  finishNote        String? @map("finish_note")
+
+  // D. 종합
+  tasteRating      Int      @map("taste_rating") // 맛 별점 1~5 (필수)
+  preferenceRating Int      @map("preference_rating") // 개인취향 별점 1~5 (필수)
+  comment          String?  @db.Text
+  wouldRepeat      Boolean? @map("would_repeat")
+  photoUrl         String?  @map("photo_url")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  drink  Drink       @relation(fields: [drinkId], references: [id], onDelete: Cascade)
+  aromas NoteAroma[]
+
+  @@map("tasting_note")
+}
+
+// 향 태그 마스터 (향태그_목록.md 기반)
+model AromaTag {
+  id    Int    @id @default(autoincrement())
+  name  String @unique // 예: 레몬, 오크, 피트
+  group String // 대분류 예: 시트러스, 오크·나무
+
+  notes NoteAroma[]
+
+  @@map("aroma_tag")
+}
+
+// 노트 ↔ 향 태그 (M:N 연결 테이블)
+model NoteAroma {
+  noteId     Int @map("note_id")
+  aromaTagId Int @map("aroma_tag_id")
+
+  note     TastingNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  aromaTag AromaTag    @relation(fields: [aromaTagId], references: [id])
+
+  @@id([noteId, aromaTagId])
+  @@map("note_aroma")
+}
+
+// 위시리스트 — 마셔보고 싶은 술 (사용자별)
+model WishlistItem {
+  id        Int            @id @default(autoincrement())
+  userId    Int            @map("user_id")
+  name      String
+  category  DrinkCategory?
+  memo      String?
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("wishlist")
+}
