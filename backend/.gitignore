@@ -1,0 +1,12 @@
+# 의존성 (npm install 로 재생성되므로 커밋 안 함)
+node_modules/
+
+# 빌드 산출물 (tsc build 결과)
+dist/
+
+# 환경 변수 (비밀값)
+.env
+
+# 로그
+npm-debug.log*
+*.log

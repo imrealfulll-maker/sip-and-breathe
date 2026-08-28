@@ -1,0 +1,4 @@
+# macOS
+.DS_Store
+
+# (Node 산출물은 backend/.gitignore 가 담당)
