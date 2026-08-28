@@ -60,16 +60,37 @@ router.post("/", async (req: Request, res: Response) => {
   res.status(201).json(note);
 });
 
-// 술별 노트 목록: GET /notes?drinkId=1
+// 노트 목록(몰아보기): GET /notes
+//   필터: ?drinkId=1  ?category=WHISKY  ?aromaTagId=71  ?minTasteRating=4  ?minPreferenceRating=4  ?q=스모키
+//   정렬: ?sort=recent(기본) | taste | preference
 router.get("/", async (req: Request, res: Response) => {
-  const drinkId = req.query.drinkId ? Number(req.query.drinkId) : undefined;
+  const { drinkId, category, aromaTagId, minTasteRating, minPreferenceRating, q, sort } = req.query;
+
+  // 소유권(항상) + 카테고리 필터는 drink 관계 조건으로
+  const drinkFilter: any = { userId: DEV_USER_ID };
+  if (category) drinkFilter.category = category;
+
+  const where: any = { drink: drinkFilter };
+  if (drinkId) where.drinkId = Number(drinkId);
+  if (aromaTagId) where.aromas = { some: { aromaTagId: Number(aromaTagId) } }; // 이 향을 가진 노트
+  if (minTasteRating) where.tasteRating = { gte: Number(minTasteRating) };
+  if (minPreferenceRating) where.preferenceRating = { gte: Number(minPreferenceRating) };
+  if (q) {
+    where.OR = [
+      { comment: { contains: String(q) } },
+      { drink: { name: { contains: String(q) } } },
+    ];
+  }
+
+  const orderBy =
+    sort === "taste" ? { tasteRating: "desc" as const }
+    : sort === "preference" ? { preferenceRating: "desc" as const }
+    : { tastedAt: "desc" as const };
+
   const notes = await prisma.tastingNote.findMany({
-    where: {
-      drink: { userId: DEV_USER_ID },
-      ...(drinkId ? { drinkId } : {}),
-    },
-    orderBy: { tastedAt: "desc" },
-    include: withAromas,
+    where,
+    orderBy,
+    include: { ...withAromas, drink: true },
   });
   res.json(notes);
 });

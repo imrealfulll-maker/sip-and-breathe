@@ -10,13 +10,55 @@ const DEV_USER_ID = 1;
 // 허용되는 술 종류 (schema.prisma의 enum DrinkCategory와 동일)
 const CATEGORIES = ["WHISKY", "WINE", "BEER", "SAKE", "BRANDY", "COCKTAIL", "ETC"];
 
-// 목록 조회: GET /drinks
+// 목록 조회(몰아보기): GET /drinks
+//   필터: ?category=WHISKY  ?q=글렌  ?minAbv=40  ?maxAbv=50
+//   정렬: ?sort=recent(기본) | name
+//   응답: 각 술에 noteCount(노트 수) + 평균 별점 포함
 router.get("/", async (req: Request, res: Response) => {
+  const { category, q, minAbv, maxAbv, sort } = req.query;
+
+  if (category && !CATEGORIES.includes(String(category))) {
+    return res.status(400).json({ message: `category는 ${CATEGORIES.join(", ")} 중 하나여야 합니다` });
+  }
+
+  // 동적 필터 조건 조립
+  const where: any = { userId: DEV_USER_ID };
+  if (category) where.category = category;
+  if (q) where.name = { contains: String(q) };
+  if (minAbv || maxAbv) {
+    where.abv = {
+      ...(minAbv ? { gte: Number(minAbv) } : {}),
+      ...(maxAbv ? { lte: Number(maxAbv) } : {}),
+    };
+  }
+
+  const orderBy = sort === "name" ? { name: "asc" as const } : { createdAt: "desc" as const };
+
   const drinks = await prisma.drink.findMany({
-    where: { userId: DEV_USER_ID },
-    orderBy: { createdAt: "desc" },
+    where,
+    orderBy,
+    include: { _count: { select: { notes: true } } }, // 술별 노트 개수
   });
-  res.json(drinks);
+
+  // 술별 평균 별점(맛/취향)을 groupBy 집계로 구해 병합
+  const ids = drinks.map((d) => d.id);
+  const aggs = ids.length
+    ? await prisma.tastingNote.groupBy({
+        by: ["drinkId"],
+        where: { drinkId: { in: ids } },
+        _avg: { tasteRating: true, preferenceRating: true },
+      })
+    : [];
+  const aggMap = new Map(aggs.map((a) => [a.drinkId, a._avg]));
+
+  const result = drinks.map(({ _count, ...d }) => ({
+    ...d,
+    noteCount: _count.notes,
+    avgTasteRating: aggMap.get(d.id)?.tasteRating ?? null,
+    avgPreferenceRating: aggMap.get(d.id)?.preferenceRating ?? null,
+  }));
+
+  res.json(result);
 });
 
 // 단건 조회: GET /drinks/:id
