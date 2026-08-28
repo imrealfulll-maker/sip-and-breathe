@@ -23,16 +23,23 @@ const AROMA_TAGS: Record<string, string[]> = {
 };
 
 async function main() {
+  // 1) 향 태그
   const data = Object.entries(AROMA_TAGS).flatMap(([group, names]) =>
     names.map((name) => ({ name, group }))
   );
-
   const result = await prisma.aromaTag.createMany({
     data,
     skipDuplicates: true, // 이미 있는 태그는 건너뜀 (다시 실행해도 안전)
   });
-
   console.log(`향 태그 시드 완료: ${result.count}개 삽입 (전체 후보 ${data.length}개)`);
+
+  // 2) 개발용 사용자 (P4 인증 전까지 이 사용자 소유로 데이터 저장)
+  const devUser = await prisma.user.upsert({
+    where: { loginId: "dev@local" },
+    update: {},
+    create: { loginId: "dev@local", passwordHash: "dev", nickname: "개발용" },
+  });
+  console.log(`개발용 사용자 준비 완료: id=${devUser.id} (loginId=${devUser.loginId})`);
 }
 
 main()
