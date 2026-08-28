@@ -4,9 +4,6 @@ import { prisma } from "../prisma";
 
 const router = Router();
 
-// 임시 사용자 — P4 인증 붙기 전까지 이 사용자 소유로 저장한다. (seed에서 생성)
-const DEV_USER_ID = 1;
-
 // 허용되는 술 종류 (schema.prisma의 enum DrinkCategory와 동일)
 const CATEGORIES = ["WHISKY", "WINE", "BEER", "SAKE", "BRANDY", "COCKTAIL", "ETC"];
 
@@ -22,7 +19,7 @@ router.get("/", async (req: Request, res: Response) => {
   }
 
   // 동적 필터 조건 조립
-  const where: any = { userId: DEV_USER_ID };
+  const where: any = { userId: req.userId! };
   if (category) where.category = category;
   if (q) where.name = { contains: String(q) };
   if (minAbv || maxAbv) {
@@ -64,7 +61,7 @@ router.get("/", async (req: Request, res: Response) => {
 // 단건 조회: GET /drinks/:id
 router.get("/:id", async (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const drink = await prisma.drink.findFirst({ where: { id, userId: DEV_USER_ID } });
+  const drink = await prisma.drink.findFirst({ where: { id, userId: req.userId! } });
   if (!drink) return res.status(404).json({ message: "술을 찾을 수 없습니다" });
   res.json(drink);
 });
@@ -82,7 +79,7 @@ router.post("/", async (req: Request, res: Response) => {
   }
 
   const drink = await prisma.drink.create({
-    data: { userId: DEV_USER_ID, name, category, style, brand, abv, origin, vintage, price },
+    data: { userId: req.userId!, name, category, style, brand, abv, origin, vintage, price },
   });
   res.status(201).json(drink);
 });
@@ -90,7 +87,7 @@ router.post("/", async (req: Request, res: Response) => {
 // 수정: PUT /drinks/:id
 router.put("/:id", async (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const existing = await prisma.drink.findFirst({ where: { id, userId: DEV_USER_ID } });
+  const existing = await prisma.drink.findFirst({ where: { id, userId: req.userId! } });
   if (!existing) return res.status(404).json({ message: "술을 찾을 수 없습니다" });
 
   const { name, category, style, brand, abv, origin, vintage, price } = req.body ?? {};
@@ -108,7 +105,7 @@ router.put("/:id", async (req: Request, res: Response) => {
 // 삭제: DELETE /drinks/:id
 router.delete("/:id", async (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const existing = await prisma.drink.findFirst({ where: { id, userId: DEV_USER_ID } });
+  const existing = await prisma.drink.findFirst({ where: { id, userId: req.userId! } });
   if (!existing) return res.status(404).json({ message: "술을 찾을 수 없습니다" });
 
   await prisma.drink.delete({ where: { id } });

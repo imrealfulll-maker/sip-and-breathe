@@ -1,5 +1,6 @@
 // 향 태그 시드 — 향태그_목록.md 기반. DB의 aroma_tag 표에 기본 향 태그를 채운다.
 // 실행: npx tsx prisma/seed.ts
+import bcrypt from "bcryptjs";
 import { prisma } from "../src/prisma";
 
 // 그룹(대분류) → 향 태그들
@@ -33,13 +34,14 @@ async function main() {
   });
   console.log(`향 태그 시드 완료: ${result.count}개 삽입 (전체 후보 ${data.length}개)`);
 
-  // 2) 개발용 사용자 (P4 인증 전까지 이 사용자 소유로 데이터 저장)
+  // 2) 개발용 사용자 (로그인 테스트용: dev@local / devpass)
+  const devHash = await bcrypt.hash("devpass", 10);
   const devUser = await prisma.user.upsert({
     where: { loginId: "dev@local" },
-    update: {},
-    create: { loginId: "dev@local", passwordHash: "dev", nickname: "개발용" },
+    update: { passwordHash: devHash },
+    create: { loginId: "dev@local", passwordHash: devHash, nickname: "개발용" },
   });
-  console.log(`개발용 사용자 준비 완료: id=${devUser.id} (loginId=${devUser.loginId})`);
+  console.log(`개발용 사용자 준비 완료: id=${devUser.id} (dev@local / devpass)`);
 }
 
 main()
