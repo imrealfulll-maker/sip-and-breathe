@@ -66,18 +66,20 @@ model TastingNote {
   place        String?
   companions   String? // 함께한 사람
   servingStyle String?  @map("serving_style") // 니트/온더락 등
+  glassware    String? // 시음 글라스
   foodPairing  String?  @map("food_pairing")
 
-  // C. 감각 평가 (1~5 척도는 Int)
-  appearanceColor   String? @map("appearance_color")
-  appearanceClarity String? @map("appearance_clarity")
-  aromaIntensity    Int?    @map("aroma_intensity") // 향 강도
-  body              Int? // 바디감
-  sweetness         Int? // 단맛
-  acidity           Int? // 신맛
-  bitterness        Int? // 쓴맛
-  finishLength      Int?    @map("finish_length") // 여운 길이
-  finishNote        String? @map("finish_note")
+  // C. 감각 평가 (리치) — 레이더 값은 { 축이름: 0~5 } Json
+  color         Float? // 색상 0.0~2.0
+  nose          Json? // 향 레이더 { 과일, 꽃/허브, ... } 카테고리별 0~5
+  noseAromas    Json?   @map("nose_aromas") // 카테고리별 구체적 향 { 과일: ["자몽","귤"], ... }
+  noseComment   String? @map("nose_comment") @db.Text
+  palate        Json? // 맛 레이더 { 단맛, 신맛, ... }
+  palateComment String? @map("palate_comment") @db.Text
+  retronasal    Json? // 비후방 후각 레이더 (향과 같은 축)
+  characters    Json? // 개성 양극 슬라이더 { 밀도, 무게, ... } 0~5
+  finishLength  Int?    @map("finish_length") // 피니시 짧다~길다
+  finishNote    String? @map("finish_note")
 
   // D. 종합
   tasteRating      Int      @map("taste_rating") // 맛 별점 1~5 (필수)
@@ -89,33 +91,18 @@ model TastingNote {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  drink  Drink       @relation(fields: [drinkId], references: [id], onDelete: Cascade)
-  aromas NoteAroma[]
+  drink Drink @relation(fields: [drinkId], references: [id], onDelete: Cascade)
 
   @@map("tasting_note")
 }
 
-// 향 태그 마스터 (향태그_목록.md 기반)
+// 향 태그 마스터 — 카테고리별 구체적 향 "프리셋 목록"의 원천 (노트엔 이름 문자열로 저장)
 model AromaTag {
   id    Int    @id @default(autoincrement())
-  name  String @unique // 예: 레몬, 오크, 피트
-  group String // 대분류 예: 시트러스, 오크·나무
-
-  notes NoteAroma[]
+  name  String @unique // 예: 자몽, 귤, 오크, 피트
+  group String // 8개 카테고리 중 하나: 과일, 꽃/허브, 곡물/몰트, 오크/바닐라, 피트/스모크, 향신료, 견과/단맛, 기타
 
   @@map("aroma_tag")
-}
-
-// 노트 ↔ 향 태그 (M:N 연결 테이블)
-model NoteAroma {
-  noteId     Int @map("note_id")
-  aromaTagId Int @map("aroma_tag_id")
-
-  note     TastingNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
-  aromaTag AromaTag    @relation(fields: [aromaTagId], references: [id])
-
-  @@id([noteId, aromaTagId])
-  @@map("note_aroma")
 }
 
 // 위시리스트 — 마셔보고 싶은 술 (사용자별)

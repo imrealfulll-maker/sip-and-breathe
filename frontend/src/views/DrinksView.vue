@@ -112,7 +112,7 @@ onMounted(load);
           <span v-if="d.abv != null">{{ d.abv }}%</span>
         </div>
         <div class="ratings">
-          <div>맛 <b>{{ stars(d.avgTasteRating) }}</b></div>
+          <div>총점 <b>{{ stars(d.avgTasteRating) }}</b></div>
           <div>취향 <b>{{ stars(d.avgPreferenceRating) }}</b></div>
         </div>
         <div class="notecount">노트 {{ d.noteCount }}개</div>
@@ -122,7 +122,7 @@ onMounted(load);
     <!-- 목록 보기 -->
     <table v-else class="list">
       <thead>
-        <tr><th>이름</th><th>종류</th><th>도수</th><th>맛</th><th>취향</th><th>노트</th></tr>
+        <tr><th>이름</th><th>종류</th><th>도수</th><th>총점</th><th>취향</th><th>노트</th></tr>
       </thead>
       <tbody>
         <tr v-for="d in drinks" :key="d.id" @click="$router.push(`/drinks/${d.id}`)">
@@ -146,9 +146,8 @@ onMounted(load);
 .toggle button:last-child { border-radius: 0 8px 8px 0; border-left: none; }
 .toggle button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 .add { border: none; background: var(--accent); color: #fff; padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer; }
-.addform { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
-.addform input, .addform select { padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; }
-.addform input { flex: 1; min-width: 120px; }
+.addform { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.addform input, .addform select { padding: 0.55rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; }
 .addform button { border: none; background: var(--accent); color: #fff; border-radius: 8px; padding: 0 1rem; cursor: pointer; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
